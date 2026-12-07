@@ -1,0 +1,56 @@
+﻿# ClinicBook — Outpatient Appointment & Clinic Management Portal
+
+A full-stack, role-based healthcare scheduling web application built with **ASP.NET Core MVC (.NET 9)**, **Entity Framework Core**, and **Microsoft SQL Server**. Designed to streamline outpatient specialist discovery, real-time slot booking, and front-desk clinic operations.
+
+- **Live Demo:** `https://clinicbook-mahesh.azurewebsites.net` *(Update after Azure deploy)*
+- **Developer:** [Mahesh Sudam Pawar](https://www.linkedin.com/in/mahesh-pawar-a61934203) | [GitHub](https://github.com/MrMaheshPawar)
+
+---
+
+## Key Features & Engineering Highlights
+
+- **Cookie Authentication & Role-Based Access Control (RBAC):** Secure patient registration and sign-in using salted `PasswordHasher<User>`, encrypted HTTP-only cookies, and strict `[Authorize(Roles = "...")]` separation between **Patient** and **Admin** portals.
+- **Specialist Directory & Live Filtering:** Search doctors by name or filter across medical departments with real-time availability badges and consultation fees.
+- **Real-Time Slot Booking & Double-Booking Lock:** Interactive date picker powered by asynchronous `fetch()` (`GetBookedSlots`) backed by a SQL Server **filtered unique index** (`[Status] <> 'Cancelled'`) to prevent race-condition double bookings.
+- **IDOR-Protected Patient Portal (`My Appointments`):** Patients can track appointment statuses (`Pending`, `Approved`, `Completed`, `Cancelled`) and cancel upcoming bookings with ownership validation (`PatientId == currentUserId`) to immediately release the slot.
+- **Admin Operations Dashboard:** Live KPI cards, status filter tabs, `Approve → Mark Completed / Cancel` workflow, specialist onboarding modal, and doctor availability toggles.
+
+---
+
+## Tech Stack
+
+- **Backend:** C#, .NET 9, ASP.NET Core MVC (Controllers, ViewModels, Razor Views)
+- **Database & ORM:** Microsoft SQL Server, Entity Framework Core (Code-First Migrations & Auto-Seeding)
+- **Security:** Cookie Authentication, Salted Password Hashing, Anti-Forgery Tokens (`[ValidateAntiForgeryToken]`), IDOR Protection
+- **Frontend:** HTML5, Custom Medical Teal SaaS CSS, Bootstrap 5, Bootstrap Icons, Vanilla JavaScript (`fetch`)
+- **Cloud & Tools:** Microsoft Azure App Service, Azure SQL, Git, GitHub, Visual Studio 2022
+
+---
+
+## Recruiter Demo Credentials
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@clinicbook.com` | `Admin@123` |
+| **Patient** | `mahesh@clinicbook.com` | `Patient@123` |
+
+---
+
+## Application Screenshots (Output)
+
+### 1. Specialist Directory & Search
+![Specialist Directory](screenshots/home-directory.png)
+
+### 2. Real-Time Slot Booking
+![Slot Booking](screenshots/slot-booking.png)
+
+### 3. Admin Operations Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+---
+
+## Run Locally
+
+1. Clone the repository:
+   ```bash
+   git clone [https://github.com/MrMaheshPawar/ClinicBook.Web.git](https://github.com/MrMaheshPawar/ClinicBook.Web.git)
