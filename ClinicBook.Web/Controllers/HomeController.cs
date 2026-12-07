@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using ClinicBook.Web.Data;
+using ClinicBook.Web.Models;
 using ClinicBook.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +55,12 @@ namespace ClinicBook.Web.Controllers
             };
 
             return View(vm);
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error()
+        {
+            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
     }
 }
