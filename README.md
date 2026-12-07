@@ -1,3 +1,7 @@
+<img width="1920" height="2135" alt="ClinicBook Home Page" src="https://github.com/user-attachments/assets/38b06536-1a5f-48bb-8eb4-759f8c5ddb2f" />
+<img width="1920" height="1988" alt="ClinicBook Admin Page" src="https://github.com/user-attachments/assets/bdb74ed7-1802-4661-b294-90c4e8802814" />
+<img width="1920" height="1066" alt="ClinicBook Patient Page" src="https://github.com/user-attachments/assets/651c7799-ae8b-4303-a24d-1ad21f67e866" />
+
 ﻿# ClinicBook — Outpatient Appointment & Clinic Management Portal
 
 A full-stack, role-based healthcare scheduling web application built with **ASP.NET Core MVC (.NET 9)**, **Entity Framework Core**, and **Microsoft SQL Server**. Designed to streamline outpatient specialist discovery, real-time slot booking, and front-desk clinic operations.
