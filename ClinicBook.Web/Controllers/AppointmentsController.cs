@@ -25,6 +25,21 @@ namespace ClinicBook.Web.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> MyAppointments()
+        {
+            var patientId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var appointments = await _db.Appointments
+                .Include(a => a.Doctor)
+                .Where(a => a.PatientId == patientId)
+                .OrderByDescending(a => a.AppointmentDate)
+                .ThenBy(a => a.TimeSlot)
+                .ToListAsync();
+
+            return View(appointments);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Book(int doctorId)
         {
             var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.Id == doctorId && d.IsAvailable);
@@ -125,7 +140,35 @@ namespace ClinicBook.Web.Controllers
             }
 
             TempData["Success"] = $"Appointment booked with {doctor.FullName} on {model.AppointmentDate:dd MMM yyyy} at {model.TimeSlot}.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction(nameof(MyAppointments));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var patientId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var appointment = await _db.Appointments
+                .FirstOrDefaultAsync(a => a.Id == id && a.PatientId == patientId);
+
+            if (appointment == null)
+            {
+                TempData["Error"] = "Appointment not found.";
+                return RedirectToAction(nameof(MyAppointments));
+            }
+
+            if (appointment.Status != "Pending" && appointment.Status != "Approved")
+            {
+                TempData["Error"] = "Only pending or approved appointments can be cancelled.";
+                return RedirectToAction(nameof(MyAppointments));
+            }
+
+            appointment.Status = "Cancelled";
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = "Appointment cancelled and time slot released.";
+            return RedirectToAction(nameof(MyAppointments));
         }
 
         private async Task<List<string>> GetBookedSlotsForDateAsync(int doctorId, DateTime date)

@@ -1,0 +1,246 @@
+﻿@model ClinicBook.Web.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Clinic Admin Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Clinic Operations Dashboard</h3>
+        <p class="text-muted small mb-0">Manage patient appointments, clinic approvals, and doctor availability</p>
+    </div>
+    <button type="button" class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+        <i class="bi bi-person-plus-fill me-1"></i>Add Specialist
+    </button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card rounded-4 p-3 bg-white shadow-sm">
+            <div class="text-muted small fw-medium">Total Appointments</div>
+            <div class="fs-3 fw-bold text-dark">@Model.TotalAppointments</div>
+            <div class="small text-muted">@Model.TotalPatients registered patients</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card rounded-4 p-3 bg-white shadow-sm">
+            <div class="text-muted small fw-medium">Pending Approval</div>
+            <div class="fs-3 fw-bold text-warning">@Model.PendingCount</div>
+            <div class="small text-muted">Awaiting front-desk review</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card rounded-4 p-3 bg-white shadow-sm">
+            <div class="text-muted small fw-medium">Approved Visits</div>
+            <div class="fs-3 fw-bold text-primary">@Model.ApprovedCount</div>
+            <div class="small text-muted">Confirmed schedule</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card rounded-4 p-3 bg-white shadow-sm">
+            <div class="text-muted small fw-medium">Completed Visits</div>
+            <div class="fs-3 fw-bold text-success">@Model.CompletedCount</div>
+            <div class="small text-muted">@Model.TotalDoctors active specialists</div>
+        </div>
+    </div>
+</div>
+
+<div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-5">
+    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="fw-bold mb-0">Patient Appointments</h5>
+        <ul class="nav nav-pills small">
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 @(string.IsNullOrEmpty(Model.StatusFilter) ? "active" : "")" asp-action="Dashboard">All</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 @(Model.StatusFilter == "Pending" ? "active" : "")" asp-action="Dashboard" asp-route-status="Pending">Pending</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 @(Model.StatusFilter == "Approved" ? "active" : "")" asp-action="Dashboard" asp-route-status="Approved">Approved</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 @(Model.StatusFilter == "Completed" ? "active" : "")" asp-action="Dashboard" asp-route-status="Completed">Completed</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 @(Model.StatusFilter == "Cancelled" ? "active" : "")" asp-action="Dashboard" asp-route-status="Cancelled">Cancelled</a>
+            </li>
+        </ul>
+    </div>
+
+    @if (!Model.Appointments.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-2"></i>
+            <p class="mt-2 mb-0 small">No appointments found for this filter.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-uppercase text-muted">
+                        <th class="ps-4">Patient</th>
+                        <th>Doctor</th>
+                        <th>Date &amp; Slot</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Workflow Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Appointments)
+                    {
+                        var badgeClass = item.Status switch
+                        {
+                            "Approved" => "bg-primary-subtle text-primary border border-primary-subtle",
+                            "Completed" => "bg-success-subtle text-success border border-success-subtle",
+                            "Cancelled" => "bg-secondary-subtle text-secondary",
+                            _ => "bg-warning-subtle text-warning-emphasis border border-warning-subtle"
+                        };
+
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-bold">@item.Patient?.FullName</div>
+                                <div class="small text-muted">@item.Patient?.Phone</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.Doctor?.FullName</div>
+                                <div class="small text-primary">@item.Doctor?.Specialization</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.AppointmentDate.ToString("dd MMM yyyy")</div>
+                                <div class="small text-muted">@item.TimeSlot</div>
+                            </td>
+                            <td class="small text-muted" style="max-width: 240px;">@item.Reason</td>
+                            <td>
+                                <span class="badge @badgeClass px-3 py-2">@item.Status</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (item.Status == "Pending")
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="status" value="Approved" />
+                                        <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline ms-1">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="status" value="Cancelled" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                    </form>
+                                }
+                                else if (item.Status == "Approved")
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="status" value="Completed" />
+                                        <button type="submit" class="btn btn-success btn-sm">Mark Completed</button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline ms-1">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="status" value="Cancelled" />
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">No actions</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card border shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="card-header bg-white py-3 px-4">
+        <h5 class="fw-bold mb-0">Clinic Specialists &amp; Availability</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-uppercase text-muted">
+                    <th class="ps-4">Doctor</th>
+                    <th>Specialization</th>
+                    <th>Experience</th>
+                    <th>Fee</th>
+                    <th>Status</th>
+                    <th class="text-end pe-4">Availability</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var doc in Model.Doctors)
+                {
+                    <tr>
+                        <td class="ps-4 fw-bold">@doc.FullName</td>
+                        <td class="text-primary fw-medium">@doc.Specialization</td>
+                        <td class="small text-muted">@doc.ExperienceYears yrs</td>
+                        <td class="fw-semibold">&#8377;@doc.ConsultationFee.ToString("0")</td>
+                        <td>
+                            @if (doc.IsAvailable)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Available</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">Unavailable</span>
+                            }
+                        </td>
+                        <td class="text-end pe-4">
+                            <form asp-action="ToggleAvailability" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@doc.Id" />
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                    @(doc.IsAvailable ? "Set Unavailable" : "Set Available")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addDoctorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form asp-action="AddDoctor" method="post">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">Add New Specialist</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="FullName" class="form-control" placeholder="Dr. Neha Deshpande" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Specialization</label>
+                        <input type="text" name="Specialization" class="form-control" placeholder="ENT / Ophthalmology" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Experience (Years)</label>
+                            <input type="number" name="ExperienceYears" class="form-control" min="0" max="60" value="5" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Consultation Fee (&#8377;)</label>
+                            <input type="number" name="ConsultationFee" class="form-control" min="0" max="50000" value="600" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Short Bio</label>
+                        <textarea name="Bio" rows="2" class="form-control" placeholder="Clinical focus and key expertise..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Save Doctor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
