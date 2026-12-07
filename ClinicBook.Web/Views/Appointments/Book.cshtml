@@ -1,0 +1,113 @@
+﻿@model ClinicBook.Web.ViewModels.BookAppointmentViewModel
+@{
+    ViewData["Title"] = "Book Appointment";
+}
+
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" class="text-decoration-none small fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Back to Doctors
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold align-self-start px-3 py-2 mb-3">
+                @Model.Specialization
+            </span>
+            <h4 class="fw-bold mb-1">@Model.DoctorName</h4>
+            <p class="text-muted small mb-3">@Model.ExperienceYears years experience</p>
+            <p class="small text-muted mb-4">@Model.Bio</p>
+            <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Consultation Fee</span>
+                <span class="fs-5 fw-bold text-primary">&#8377;@Model.ConsultationFee.ToString("0")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h4 class="fw-bold mb-1">Select Date &amp; Time Slot</h4>
+            <p class="text-muted small mb-4">Greyed-out slots are already booked for the selected date.</p>
+
+            <form asp-action="Book" method="post">
+                <input type="hidden" asp-for="DoctorId" id="doctorIdInput" />
+                <input type="hidden" asp-for="TimeSlot" id="selectedSlotInput" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <div class="mb-4">
+                    <label asp-for="AppointmentDate" class="form-label fw-semibold small">Appointment Date</label>
+                    <input asp-for="AppointmentDate" id="datePicker" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control w-auto" />
+                    <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small d-block">Available Time Slots</label>
+                    <div id="slotsContainer" class="d-flex flex-wrap gap-2">
+                        @foreach (var slot in Model.AllSlots)
+                        {
+                            var isBooked = Model.BookedSlots.Contains(slot);
+                            var isSelected = Model.TimeSlot == slot;
+                            <button type="button"
+                                    class="btn btn-sm slot-btn @(isBooked ? "btn-outline-secondary disabled opacity-50" : isSelected ? "btn-primary" : "btn-outline-primary")"
+                                    data-slot="@slot"
+                                    disabled="@isBooked">
+                                @slot @(isBooked ? "(Booked)" : "")
+                            </button>
+                        }
+                    </div>
+                    <span asp-validation-for="TimeSlot" class="text-danger small d-block mt-1"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Reason" class="form-label fw-semibold small">Reason for Visit / Symptoms</label>
+                    <textarea asp-for="Reason" rows="3" class="form-control" placeholder="Briefly describe your symptoms or checkup purpose..."></textarea>
+                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i>Confirm Appointment
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const slotButtons = document.querySelectorAll('.slot-btn');
+        const selectedSlotInput = document.getElementById('selectedSlotInput');
+        const datePicker = document.getElementById('datePicker');
+        const doctorId = document.getElementById('doctorIdInput').value;
+
+        slotButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                slotButtons.forEach(b => {
+                    if (!b.disabled) {
+                        b.classList.remove('btn-primary');
+                        b.classList.add('btn-outline-primary');
+                    }
+                });
+                btn.classList.remove('btn-outline-primary');
+                btn.classList.add('btn-primary');
+                selectedSlotInput.value = btn.dataset.slot;
+            });
+        });
+
+        datePicker.addEventListener('change', async () => {
+            selectedSlotInput.value = '';
+            const res = await fetch(`/Appointments/GetBookedSlots?doctorId=${doctorId}&date=${datePicker.value}`);
+            const booked = await res.json();
+
+            slotButtons.forEach(btn => {
+                const slot = btn.dataset.slot;
+                const isBooked = booked.includes(slot);
+                btn.disabled = isBooked;
+                btn.className = 'btn btn-sm slot-btn ' + (isBooked ? 'btn-outline-secondary disabled opacity-50' : 'btn-outline-primary');
+                btn.textContent = isBooked ? `${slot} (Booked)` : slot;
+            });
+        });
+    </script>
+}

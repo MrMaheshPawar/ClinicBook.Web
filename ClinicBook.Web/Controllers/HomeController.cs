@@ -1,32 +1,58 @@
-using System.Diagnostics;
-using ClinicBook.Web.Models;
+using ClinicBook.Web.Data;
+using ClinicBook.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClinicBook.Web.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+        private readonly AppDbContext _db;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(AppDbContext db)
         {
-            _logger = logger;
+            _db = db;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index(string? search, string? specialization)
         {
-            return View();
-        }
+            var query = _db.Doctors.AsQueryable();
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(d =>
+                    d.FullName.ToLower().Contains(term) ||
+                    d.Specialization.ToLower().Contains(term));
+            }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            if (!string.IsNullOrWhiteSpace(specialization))
+            {
+                query = query.Where(d => d.Specialization == specialization);
+            }
+
+            var doctors = await query
+                .OrderByDescending(d => d.IsAvailable)
+                .ThenBy(d => d.FullName)
+                .ToListAsync();
+
+            var specializations = await _db.Doctors
+                .Select(d => d.Specialization)
+                .Distinct()
+                .OrderBy(s => s)
+                .ToListAsync();
+
+            var vm = new HomeIndexViewModel
+            {
+                Doctors = doctors,
+                Specializations = specializations,
+                SearchTerm = search,
+                SelectedSpecialization = specialization,
+                TotalDoctors = await _db.Doctors.CountAsync(),
+                AvailableDoctors = await _db.Doctors.CountAsync(d => d.IsAvailable)
+            };
+
+            return View(vm);
         }
     }
 }
