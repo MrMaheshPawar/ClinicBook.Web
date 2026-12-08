@@ -18,7 +18,7 @@
                 <span>ClinicBook</span>
             </a>
 
-            <button type="button" class="btn btn-sm border border-light border-opacity-25 text-white-50 rounded-pill px-3 py-1 d-none d-sm-inline-flex align-items-center gap-1 ms-1" data-bs-toggle="modal" data-bs-target="#developerModal">
+            <button type="button" class="btn btn-sm border border-light border-opacity-25 text-white-50 rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 ms-1" data-bs-toggle="modal" data-bs-target="#developerModal">
                 <i class="bi bi-code-slash text-info"></i>
                 <span class="small">Built by <strong class="text-white">Mahesh Pawar</strong></span>
             </button>
@@ -102,6 +102,37 @@
         </div>
     </footer>
 
+    <button type="button" id="aiChatToggle" class="btn btn-primary rounded-pill shadow-lg px-3 py-2 d-flex align-items-center gap-2" style="position: fixed; bottom: 22px; right: 22px; z-index: 1050;">
+        <i class="bi bi-stars fs-5"></i>
+        <span class="fw-semibold small">Dr.MP AI-Assistant</span>
+    </button>
+
+    <div id="aiChatBox" class="card shadow-lg border-0 rounded-4 d-none" style="position: fixed; bottom: 76px; right: 22px; width: 360px; max-width: calc(100vw - 32px); z-index: 1050;">
+        <div class="card-header navbar-clinic text-white rounded-top-4 py-3 px-3 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-robot fs-5 text-info"></i>
+                <div>
+                    <div class="fw-bold small mb-0">ClinicBook AI</div>
+                    <div class="text-white-50" style="font-size: 0.72rem;">Gharguti Upay &amp; Basic First-Aid Guide</div>
+                </div>
+            </div>
+            <button type="button" id="aiChatClose" class="btn-close btn-close-white btn-sm"></button>
+        </div>
+        <div id="aiChatMessages" class="card-body bg-light overflow-auto p-3" style="height: 310px; font-size: 0.86rem;">
+            <div class="bg-white border rounded-3 p-2 mb-2 shadow-sm">
+                Namaskar! Tumhala kay tras hot aahe? (e.g. <em>Acidity, Sardi-khokla, Dokadukhi</em>) — mi <strong>gharguti upay</strong> ani <strong>basic kalji</strong> sangel.
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top p-2 rounded-bottom-4">
+            <form id="aiChatForm" class="d-flex gap-2">
+                <input type="text" id="aiChatInput" class="form-control form-control-sm" placeholder="Type symptom in Marathi / English..." required />
+                <button type="submit" id="aiChatSend" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
     <div class="modal fade" id="developerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 border-0 shadow">
@@ -130,7 +161,7 @@
                     <ul class="small text-muted ps-3 mb-3">
                         <li>Cookie Authentication with salted <code>PasswordHasher</code> &amp; Role-Based Access Control</li>
                         <li>SQL Server Filtered Unique Index preventing double-booked time slots</li>
-                        <li>IDOR-protected Patient Portal &amp; Admin Appointment Approval Workflow</li>
+                        <li>IDOR-protected Patient Portal, Admin Workflow &amp; Gemini AI Home-Care Assistant</li>
                     </ul>
 
                     <div class="small fw-bold text-uppercase text-muted mb-2">Recruiter Demo Credentials</div>
@@ -145,6 +176,62 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('aiChatToggle');
+            const closeBtn = document.getElementById('aiChatClose');
+            const chatBox = document.getElementById('aiChatBox');
+            const chatForm = document.getElementById('aiChatForm');
+            const chatInput = document.getElementById('aiChatInput');
+            const chatMessages = document.getElementById('aiChatMessages');
+            const sendBtn = document.getElementById('aiChatSend');
+
+            toggleBtn.addEventListener('click', () => chatBox.classList.toggle('d-none'));
+            closeBtn.addEventListener('click', () => chatBox.classList.add('d-none'));
+
+            function appendBubble(text, isUser) {
+                const wrapper = document.createElement('div');
+                wrapper.className = isUser ? 'd-flex justify-content-end mb-2' : 'd-flex justify-content-start mb-2';
+                const bubble = document.createElement('div');
+                bubble.className = isUser
+                    ? 'bg-primary text-white rounded-3 px-3 py-2 shadow-sm'
+                    : 'bg-white border rounded-3 px-3 py-2 shadow-sm text-dark';
+                bubble.style.maxWidth = '88%';
+                bubble.style.whiteSpace = 'pre-line';
+                bubble.textContent = text;
+                wrapper.appendChild(bubble);
+                chatMessages.appendChild(wrapper);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                return bubble;
+            }
+
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const msg = chatInput.value.trim();
+                if (!msg) return;
+
+                appendBubble(msg, true);
+                chatInput.value = '';
+                sendBtn.disabled = true;
+                const loadingBubble = appendBubble('Thinking...', false);
+
+                try {
+                    const res = await fetch('/AiAssistant/Ask', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: msg })
+                    });
+                    const data = await res.json();
+                    loadingBubble.textContent = data.reply || 'No response received.';
+                } catch {
+                    loadingBubble.textContent = 'Connection error. Please try again.';
+                } finally {
+                    sendBtn.disabled = false;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
