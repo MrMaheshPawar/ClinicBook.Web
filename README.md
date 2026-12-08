@@ -2,8 +2,9 @@
 
 A full-stack, role-based healthcare scheduling web application built with **ASP.NET Core MVC (.NET 9)**, **Entity Framework Core**, and **Microsoft SQL Server**. Designed to streamline outpatient specialist discovery, real-time slot booking, and front-desk clinic operations.
 
-- **Live Demo:** `https://clinicbook-mahesh.azurewebsites.net` *(Update after Azure deploy)*
-- **Developer:** [Mahesh Sudam Pawar](https://www.linkedin.com/in/mahesh-pawar-a61934203) | [GitHub](https://github.com/MrMaheshPawar)
+- **Live Demo:** https://clinicbookwithmp.runasp.net
+- **GitHub Repository:** https://github.com/MrMaheshPawar/ClinicBook.Web
+- **Developer:** [Mahesh Sudam Pawar](https://www.linkedin.com/in/mahesh-pawar-a61934203)
 
 ---
 
@@ -14,6 +15,7 @@ A full-stack, role-based healthcare scheduling web application built with **ASP.
 - **Real-Time Slot Booking & Double-Booking Lock:** Interactive date picker powered by asynchronous `fetch()` (`GetBookedSlots`) backed by a SQL Server **filtered unique index** (`[Status] <> 'Cancelled'`) to prevent race-condition double bookings.
 - **IDOR-Protected Patient Portal (`My Appointments`):** Patients can track appointment statuses (`Pending`, `Approved`, `Completed`, `Cancelled`) and cancel upcoming bookings with ownership validation (`PatientId == currentUserId`) to immediately release the slot.
 - **Admin Operations Dashboard:** Live KPI cards, status filter tabs, `Approve → Mark Completed / Cancel` workflow, specialist onboarding modal, and doctor availability toggles.
+- **Gemini AI Home-Care & Triage Assistant:** Integrated Google Gemini API (`gemini-3.5-flash-lite`) via server-side `IHttpClientFactory` with strict clinical safety guardrails to provide multilingual (Marathi, Hindi, English) home remedies, first-aid steps, and red-flag awareness without exposing API keys on the client.
 
 ---
 
